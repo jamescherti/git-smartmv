@@ -59,15 +59,15 @@ class Smartmv:
     def _reset(self) -> None:
         """Reset all instance state to defaults."""
         self._args: argparse.Namespace | None = None
-        self._cwd_git_toplevel = None
-        self._source_paths = []
+        self._cwd_git_toplevel: Path | None = None
+        self._source_paths: list[Path] = []
         self._dest_path: Path = Path()
         self._classified_source_paths: dict[str, list[Path]] = {
             "mv": [],
             "git mv": [],
         }
-        self._dest_git_repo = None
-        self._mv_commands = {}
+        self._dest_git_repo: Path | None = None
+        self._mv_commands: dict[str, list[str]] = {}
 
     def main(self) -> None:
         """Run the main workflow."""
