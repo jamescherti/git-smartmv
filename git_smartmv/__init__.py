@@ -42,7 +42,8 @@ class Smartmv:
 
     exe_name = Path(sys.argv[0]).name
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Initialize the Smartmv instance."""
         logging.basicConfig(
             level=logging.INFO, stream=sys.stdout, format="[%(name)s] %(message)s"
         )
@@ -55,16 +56,21 @@ class Smartmv:
 
         self._reset()
 
-    def _reset(self):
-        self._args = None
+    def _reset(self) -> None:
+        """Reset all instance state to defaults."""
+        self._args: argparse.Namespace | None = None
         self._cwd_git_toplevel = None
         self._source_paths = []
-        self._dest_path = ""
-        self._classified_source_paths = {"mv": [], "git mv": []}
+        self._dest_path: Path = Path()
+        self._classified_source_paths: dict[str, list[Path]] = {
+            "mv": [],
+            "git mv": [],
+        }
         self._dest_git_repo = None
         self._mv_commands = {}
 
-    def main(self):
+    def main(self) -> None:
+        """Run the main workflow."""
         self._reset()
 
         try:
@@ -80,7 +86,7 @@ class Smartmv:
         self._step4_warn_if_file_count_exceeds_threshold()
         self._step5_execute_mv_commands()
 
-    def _parse_args(self):
+    def _parse_args(self) -> None:
         desc = str(__doc__).splitlines()[0]
         usage = "%(prog)s [--option] <SOURCE>... <DEST>"
         parser = argparse.ArgumentParser(description=desc, usage=usage)
@@ -139,7 +145,9 @@ class Smartmv:
             )
             sys.exit(1)
 
-    def _step1_parse_paths(self):
+    def _step1_parse_paths(self) -> None:
+        """Parse the source and destination paths from the arguments."""
+        assert self._args is not None
         self._source_paths = [Path(item) for item in self._args.files[0:-1]]
         self._dest_path = Path(self._args.files[-1])
         self._logger.debug("source_paths: %s", str(self._source_paths))
@@ -179,7 +187,7 @@ class Smartmv:
                 )
                 sys.exit(1)
 
-    def _step2_classify_paths(self):
+    def _step2_classify_paths(self) -> None:
         for origin_path in self._source_paths:
             origin_git_repo = None
             origin_path_tracked = None
@@ -210,7 +218,9 @@ class Smartmv:
             else:
                 self._classified_source_paths["mv"].append(origin_path)
 
-    def _step3_gen_mv_commands(self):
+    def _step3_gen_mv_commands(self) -> None:
+        """Generate the mv commands for the classified source paths."""
+        assert self._args is not None
         specify_repo = True
         if self._cwd_git_toplevel and self._cwd_git_toplevel == self._dest_git_repo:
             specify_repo = False
@@ -256,8 +266,9 @@ class Smartmv:
             elif cmd_type == "mv":
                 self._mv_commands[cmd_type].append(str(self._dest_path))
 
-    def _step4_warn_if_file_count_exceeds_threshold(self):
+    def _step4_warn_if_file_count_exceeds_threshold(self) -> None:
         """Display a warning before moving a large number of files/folders."""
+        assert self._args is not None
         if self._args.warning_threshold < 0:
             return
 
@@ -281,13 +292,14 @@ class Smartmv:
                 continue
 
         # Confirm
-        if num_files >= self._args.warning_threshold:
-            if not self.confirm(
-                f"Move {num_files} files to '{self._dest_path}'? [y,n] "
-            ):
-                sys.exit(1)
+        if num_files >= self._args.warning_threshold and not self.confirm(
+            f"Move {num_files} files to '{self._dest_path}'? [y,n] "
+        ):
+            sys.exit(1)
 
-    def _step5_execute_mv_commands(self):
+    def _step5_execute_mv_commands(self) -> None:
+        """Execute the mv commands."""
+        assert self._args is not None
         if not self._args.non_interactive:
             print("Commands:")
             for _, cmd in self._mv_commands.items():
@@ -309,7 +321,7 @@ class Smartmv:
         if errno:
             sys.exit(errno)
 
-    def is_tracked_by_git(self, path: os.PathLike):
+    def is_tracked_by_git(self, path: str | os.PathLike[str]) -> bool:
         """Return True if 'path' is being tracked by Git."""
         path = Path(path)
 
@@ -338,7 +350,7 @@ class Smartmv:
 
         return True
 
-    def get_git_toplevel(self, path: os.PathLike) -> Path:
+    def get_git_toplevel(self, path: str | os.PathLike[str]) -> Path:
         """Return the top-level Git directory of 'path'."""
         path = Path(path)
         err_str = f"{self.exe_name}: The file is not in a Git directory: '{path}'"
@@ -348,10 +360,7 @@ class Smartmv:
 
         path = path.absolute()
 
-        if path.is_file():
-            cwd = path.parent
-        else:
-            cwd = path
+        cwd = path.parent if path.is_file() else path
 
         cmd = ["git", "rev-parse", "--show-toplevel"]
         try:
@@ -374,7 +383,8 @@ class Smartmv:
         return git_repo_path
 
     @staticmethod
-    def confirm(prompt: str):
+    def confirm(prompt: str) -> bool:
+        """Prompt the user for confirmation."""
         while True:
             try:
                 answer = input(prompt)
@@ -392,7 +402,7 @@ class Smartmv:
         return True
 
 
-def command_line_interface():
+def command_line_interface() -> None:
     """Command line interface."""
     smartmv = Smartmv()
     try:

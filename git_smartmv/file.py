@@ -32,10 +32,11 @@ class GitError(Exception):
 class File:
     """A file or a directory."""
 
-    def __init__(self, path: os.PathLike):
+    def __init__(self, path: str | os.PathLike[str]) -> None:
+        """Initialize the File instance."""
         self.path = Path(path)
 
-    def is_tracked_by_git(self):
+    def is_tracked_by_git(self) -> bool:
         """Return True if 'path' is being tracked by Git."""
         path = self.path
 
@@ -74,10 +75,7 @@ class File:
 
         path = path.absolute()
 
-        if path.is_file():
-            cwd = path.parent
-        else:
-            cwd = path
+        cwd = path.parent if path.is_file() else path
 
         cmd = ["git", "rev-parse", "--show-toplevel"]
         try:
