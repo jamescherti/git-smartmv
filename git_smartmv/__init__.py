@@ -102,20 +102,20 @@ class Smartmv:
             (
                 "-v",
                 "--verbose",
-                "Report the names of the files and/or directories as they "
-                "are being moved.",
+                ("Report the names of the files and/or directories as they "
+                "are being moved."),
             ),
             (
                 "-f",
                 "--force",
-                "Force renaming or moving of files and/or directories even if "
-                "the destination exists.",
+                ("Force renaming or moving of files and/or directories even if "
+                "the destination exists."),
             ),
             (
                 "-p",
                 "--non-interactive",
-                "Do not prompt the user to confirm before executing 'mv' "
-                "and/or 'git mv' commands.",
+                ("Do not prompt the user to confirm before executing 'mv' "
+                "and/or 'git mv' commands."),
             ),
         ]
 
@@ -302,7 +302,7 @@ class Smartmv:
         assert self._args is not None
         if not self._args.non_interactive:
             print("Commands:")
-            for _, cmd in self._mv_commands.items():
+            for cmd in self._mv_commands.values():
                 print("  ", subprocess.list2cmdline(cmd))
 
             print()
@@ -310,7 +310,7 @@ class Smartmv:
                 sys.exit(1)
 
         errno = 0
-        for _, cmd in self._mv_commands.items():
+        for cmd in self._mv_commands.values():
             print("[RUN]", subprocess.list2cmdline(cmd))
             try:
                 subprocess.check_call(cmd)
