@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-PYTHONPATH=. pytest tests/file.py
+PYTHONPATH=. pytest tests/test_file.py

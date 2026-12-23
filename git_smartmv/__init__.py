@@ -102,20 +102,26 @@ class Smartmv:
             (
                 "-v",
                 "--verbose",
-                ("Report the names of the files and/or directories as they "
-                "are being moved."),
+                (
+                    "Report the names of the files and/or directories as they "
+                    "are being moved."
+                ),
             ),
             (
                 "-f",
                 "--force",
-                ("Force renaming or moving of files and/or directories even if "
-                "the destination exists."),
+                (
+                    "Force renaming or moving of files and/or directories even if "
+                    "the destination exists."
+                ),
             ),
             (
                 "-p",
                 "--non-interactive",
-                ("Do not prompt the user to confirm before executing 'mv' "
-                "and/or 'git mv' commands."),
+                (
+                    "Do not prompt the user to confirm before executing 'mv' "
+                    "and/or 'git mv' commands."
+                ),
             ),
         ]
 
@@ -145,11 +151,21 @@ class Smartmv:
             )
             sys.exit(1)
 
+    def _require_args(self) -> argparse.Namespace:
+        """Return the parsed command-line arguments.
+
+        Raises:
+            RuntimeError: if the arguments have not been parsed yet.
+        """
+        if self._args is None:
+            raise RuntimeError("the command-line arguments were not parsed")
+        return self._args
+
     def _step1_parse_paths(self) -> None:
         """Parse the source and destination paths from the arguments."""
-        assert self._args is not None
-        self._source_paths = [Path(item) for item in self._args.files[0:-1]]
-        self._dest_path = Path(self._args.files[-1])
+        args = self._require_args()
+        self._source_paths = [Path(item) for item in args.files[0:-1]]
+        self._dest_path = Path(args.files[-1])
         self._logger.debug("source_paths: %s", str(self._source_paths))
         self._logger.debug("dest_path: %s", str(self._dest_path))
 
@@ -220,7 +236,7 @@ class Smartmv:
 
     def _step3_gen_mv_commands(self) -> None:
         """Generate the mv commands for the classified source paths."""
-        assert self._args is not None
+        args = self._require_args()
         specify_repo = True
         if self._cwd_git_toplevel and self._cwd_git_toplevel == self._dest_git_repo:
             specify_repo = False
@@ -245,10 +261,10 @@ class Smartmv:
 
             self._mv_commands[cmd_type] += commands[cmd_type]
 
-            if self._args.verbose:
+            if args.verbose:
                 self._mv_commands[cmd_type] += ["--verbose"]
 
-            if cmd_type == "mv" and self._args.force:
+            if cmd_type == "mv" and args.force:
                 self._mv_commands[cmd_type] += ["-f"]
 
             self._mv_commands[cmd_type] += [
@@ -268,8 +284,8 @@ class Smartmv:
 
     def _step4_warn_if_file_count_exceeds_threshold(self) -> None:
         """Display a warning before moving a large number of files/folders."""
-        assert self._args is not None
-        if self._args.warning_threshold < 0:
+        args = self._require_args()
+        if args.warning_threshold < 0:
             return
 
         # Display
@@ -285,22 +301,22 @@ class Smartmv:
                 not_displayed_files.add(str(source_path))
                 num_files += 1
 
-            if num_files >= self._args.warning_threshold:
+            if num_files >= args.warning_threshold:
                 for cur_path in not_displayed_files:
                     print(cur_path)
                 not_displayed_files = set()
                 continue
 
         # Confirm
-        if num_files >= self._args.warning_threshold and not self.confirm(
+        if num_files >= args.warning_threshold and not self.confirm(
             f"Move {num_files} files to '{self._dest_path}'? [y,n] "
         ):
             sys.exit(1)
 
     def _step5_execute_mv_commands(self) -> None:
         """Execute the mv commands."""
-        assert self._args is not None
-        if not self._args.non_interactive:
+        args = self._require_args()
+        if not args.non_interactive:
             print("Commands:")
             for cmd in self._mv_commands.values():
                 print("  ", subprocess.list2cmdline(cmd))
